@@ -23,12 +23,11 @@
   # Hash verified against the MD5 published on the GitHub release page.
   srbminer = pkgs.stdenv.mkDerivation rec {
     pname = "srbminer-multi";
-    version = "3.8.4";
+    version = "3.9.1";
 
     src = pkgs.fetchurl {
       url = "https://github.com/doktor83/SRBMiner-Multi/releases/download/${version}/SRBMiner-Multi-${lib.replaceStrings ["."] ["-"] version}-Linux.tar.gz";
-      #hash = "sha256-xyUNOf4jVJqI712NIEHXXmAWb11quMja9ydKt7Co2iA=";
-      hash = "sha256-PPSJxdyUdN9y0cT/n1c+qJH13BMkTutF9F3Z3vmGLaw=";
+      hash = "sha256-Ya3lb+qAVBmI0oX4iQanxMuHg78664wu+0s0whu3yMA=";
     };
 
     # The binary must stay byte-for-byte pristine. It has no .interp section
@@ -508,6 +507,9 @@ in {
           "${lib.getLib pkgs.stdenv.cc.cc}/lib"
         ];
       };
+      path = with pkgs; [
+        wget
+      ];
 
       serviceConfig = {
         ExecStart = lib.escapeShellArgs ([
