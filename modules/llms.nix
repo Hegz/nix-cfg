@@ -195,7 +195,7 @@ in {
             "${llama-server} --port $\{PORT}"
             "-m ${models.Qwen3_6-35B-A3B}"
             "-ngl 99" # model layers to offload to GPU VRAM
-            "--n-cpu-moe 26" # number of CPU threads dedicated to loading/expert offloading
+            "--n-cpu-moe 28" # number of CPU threads dedicated to loading/expert offloading
             "-fit off" # Disables the automatic "fit" mode
             "-c 262144" # Context window size in tokens
             "-np 1" # Number of server slots
