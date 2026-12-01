@@ -194,6 +194,7 @@
     godot
     heroic
     libusb1
+    jq
     micronucleus # For digispark
     nmap
     outils
