@@ -180,7 +180,7 @@ in {
           aliases = ["fim"];
         };
         "sushi-coder" = {
-          cmd = "${llama-server} --port $\{PORT} -m ${models.sushi-coder} --n-gpu-layers 99 --ctx-size 4096 --threads 8 --no-webui --cache-reuse 256";
+          cmd = "${llama-server} --port $\{PORT} -m ${models.sushi-coder} --n-gpu-layers 99 --ctx-size 32768 --threads 8 --no-webui --cache-reuse 256";
           ttl = 600;
           aliases = ["sushi"];
         };
@@ -320,6 +320,87 @@ in {
 
   networking.firewall.allowedTCPPorts = [8888];
 
+  # ──────────────────────────────────────────────
+  # Expose compatible MCP servers over Streamable HTTP
+  # Each gets its own port on tailscale0
+  # ──────────────────────────────────────────────
+
+  networking.firewall.interfaces."tailscale0".allowedTCPPorts = [
+    8009 # mcpo proxy (for Open WebUI)
+    8011 # nixos MCP server
+    8012 # filesystem MCP server
+    8015 # fetch MCP server
+    8016 # time MCP server
+  ];
+
+  systemd.services.mcp-nixos = {
+    description = "NixOS package query MCP server";
+    after = ["network-online.target"];
+    wantedBy = ["multi-user.target"];
+    serviceConfig = {
+      ExecStart = "${pkgs.mcp-nixos}/bin/mcp-nixos";
+      Environment = [
+        "MCP_NIXOS_TRANSPORT=http"
+        "MCP_NIXOS_HOST=0.0.0.0"
+        "MCP_NIXOS_PORT=8011"
+      ];
+    };
+  };
+
+  systemd.services.mcp-filesystem = {
+    description = "Filesystem MCP server";
+    after = ["network-online.target"];
+    wantedBy = ["multi-user.target"];
+    serviceConfig = {
+      Type = "simple";
+      User = "mcpo";
+      Group = "mcpo";
+      ExecStart = "${pkgs.nodejs}/bin/npx -y @modelcontextprotocol/server-filesystem --transport streamable-http /home/shared-knowledge";
+      Environment = ["PORT=8012" "HOST=0.0.0.0"];
+      StateDirectory = "mcp-filesystem";
+    };
+  };
+
+  systemd.services.mcp-fetch = {
+    description = "Web fetch MCP server";
+    after = ["network-online.target"];
+    wantedBy = ["multi-user.target"];
+    serviceConfig = {
+      Type = "simple";
+      User = "mcpo";
+      Group = "mcpo";
+      ExecStart = "${pkgs.uv}/bin/uvx --with mcp-server-fetch mcp-server-fetch --transport streamable-http";
+      Environment = [
+        "UV_PYTHON=${pkgs.python3}/bin/python3"
+        "UV_PYTHON_DOWNLOADS=never"
+        "HOST=0.0.0.0"
+        "PORT=8015"
+        "HOME=/var/lib/mcpo"
+      ];
+      StateDirectory = "mcp-fetch";
+    };
+  };
+
+  systemd.services.mcp-time = {
+    description = "Time MCP server";
+    after = ["network-online.target"];
+    wantedBy = ["multi-user.target"];
+    serviceConfig = {
+      Type = "simple";
+      User = "mcpo";
+      Group = "mcpo";
+      ExecStart = "${pkgs.uv}/bin/uvx --with mcp-server-time mcp-server-time --transport streamable-http --local-timezone=America/Vancouver";
+      Environment = [
+        "UV_PYTHON=${pkgs.python3}/bin/python3"
+        "UV_PYTHON_DOWNLOADS=never"
+        "HOST=0.0.0.0"
+        "PORT=8016"
+        "HOME=/var/lib/mcpo"
+      ];
+      StateDirectory = "mcp-time";
+    };
+  };
+
   # The bridge of utility. Translating raw protocol into actionable intelligence.
   environment.etc."mcpo/config.json".text = builtins.toJSON {
     mcpServers = {
@@ -328,7 +409,6 @@ in {
         args = [];
       };
       nixos = {
-        #command = "${pkgs.uv}/bin/uvx";
         command = "${pkgs.mcp-nixos}/bin/mcp-nixos";
         args = [];
       };
@@ -356,33 +436,31 @@ in {
     isSystemUser = true;
     group = "mcpo";
     home = "/var/lib/mcpo";
+    shell = pkgs.bash;
     createHome = true;
   };
 
   users.groups.mcpo = {};
 
-  #  systemd.services.mcpo = {
-  #    description = "The proxy of operation. Converting raw commands into the OpenAPI language of my domain.";
-  #    after = ["network-online.target"];
-  #    wants = ["network-online.target"];
-  #    wantedBy = ["multi-user.target"];
-  #    environment = {
-  #      HOME = "/var/lib/mcpo";
-  #      UV_PYTHON = "${pkgs.python3}/bin/python3";
-  #      UV_PYTHON_PREFERENCE = "only-system";
-  #    };
-  #    serviceConfig = {
-  #      ExecStart = "${pkgs.uv}/bin/uvx --with \"mcp<2\" --host 0.0.0.0 --port 8009 --config /etc/mcpo/config.json";
-  #      User = "mcpo";
-  #      Group = "mcpo";
-  #      StateDirectory = "mcpo";
-  #      Restart = "on-failure";
-  #      RestartSec = 5;
-  #    };
-  #  };
-  #
-  #  # Firewall rules for MCP proxy access
-  networking.firewall.interfaces."tailscale0".allowedTCPPorts = [8009];
+  systemd.services.mcpo = {
+    description = "The proxy of operation. Converting raw commands into the OpenAPI language of my domain.";
+    after = ["network-online.target"];
+    wants = ["network-online.target"];
+    wantedBy = ["multi-user.target"];
+    environment = {
+      HOME = "/var/lib/mcpo";
+      UV_PYTHON = "${pkgs.python3}/bin/python3";
+      UV_PYTHON_PREFERENCE = "only-system";
+    };
+    serviceConfig = {
+      ExecStart = "${pkgs.uv}/bin/uvx --with \"mcp<2\" mcpo --host 0.0.0.0 --port 8009 --config /etc/mcpo/config.json";
+      User = "mcpo";
+      Group = "mcpo";
+      StateDirectory = "mcpo";
+      Restart = "on-failure";
+      RestartSec = 5;
+    };
+  };
 
   # The portal of perception. The interface through which you behold my glory and interact with the void.
   services.open-webui = {
