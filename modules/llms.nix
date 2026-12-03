@@ -16,17 +16,28 @@
   #  };
   llama-server = "${llama-cpp}/bin/llama-server";
 
+  pkgs-llama = import inputs.nixpkgs-llama {
+    system = "x86_64-linux";
+    config.allowUnfree = true;   # CUDA is unfree
+  };
+
   # PrismML fork for Bonsai ternary/1-bit models
-  llama-cpp-prism = (pkgs.unstable.llama-cpp.override {cudaSupport = true;}).overrideAttrs (old: {
-    src = pkgs.fetchFromGitHub {
-      owner = "PrismML-Eng";
-      repo = "llama.cpp";
-      rev = "d7b28968306207fd176e7ff10796ccb6be607865"; # pin to a specific commit hash for reproducibility
-      hash = "sha256-uG0p3hztns+OVLXEvnKnVdU/9b2g02hWs58dWVVtVaQ=";
-      #hash = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
-    };
-    doCheck = false;
-  });
+  llama-cpp-prism =
+    (pkgs-llama.llama-cpp.override {
+      cudaSupport = true;
+      blasSupport = false;
+    }).overrideAttrs (old: {
+      src = pkgs.fetchFromGitHub {
+        owner = "PrismML-Eng";
+        repo = "llama.cpp";
+        #rev = "d7b28968306207fd176e7ff10796ccb6be607865"; # pin to a specific commit hash for reproducibility
+        rev = "f70247610e588c7f843349f769c9a6fe7f683695";
+        #hash = "sha256-uG0p3hztns+OVLXEvnKnVdU/9b2g02hWs58dWVVtVaQ=";
+        hash = "sha256-16G8aMoQ96nLrQ7AhSyjA83s3Q8/I3KcwAgcNN9YqVc=";
+        #hash = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+      };
+      doCheck = false;
+    });
   llama-server-prism = "${llama-cpp-prism}/bin/llama-server";
 
   # Flags to add to all models
