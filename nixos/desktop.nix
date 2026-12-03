@@ -41,7 +41,7 @@
   in {
     settings = {
       # Enable flakes and new 'nix' command
-      experimental-features = "nix-command flakes";
+      experimental-features = ["nix-command" "flakes"];
       # Opinionated: disable global registry
       flake-registry = "";
       # Workaround for https://github.com/NixOS/nix/issues/9574
@@ -125,13 +125,6 @@
   services.avahi.enable = true;
   services.avahi.nssmdns4 = true;
 
-  # keybase Encrypted file sync
-  #workaround for an incorrect default.
-  #systemd.user.services.kbfs.serviceConfig.PrivateTmp = lib.mkForce false;
-  #systemd.user.services.keybase.serviceConfig.PrivateTmp = lib.mkForce false;
-  #services.keybase.enable = true;
-  #services.kbfs.enable = true;
-
   # Enable sound with pipewire.
   services.pulseaudio.enable = false;
   security.rtkit.enable = true;
@@ -189,8 +182,6 @@
     crosspipe
     git-crypt
     kdePackages.bluedevil
-    keybase
-    keybase-gui
     godot
     heroic
     libusb1

@@ -96,13 +96,6 @@
   # Select internationalisation properties.
   i18n.defaultLocale = "en_CA.UTF-8";
 
-  # keybase Encrypted file sync
-  #workaround for an incorrect default.
-  systemd.user.services.kbfs.serviceConfig.PrivateTmp = lib.mkForce false;
-  #systemd.user.services.keybase.serviceConfig.PrivateTmp = lib.mkForce false;
-  services.keybase.enable = true;
-  services.kbfs.enable = true;
-
   # Enable tailscale
   services.tailscale.enable = true;
 

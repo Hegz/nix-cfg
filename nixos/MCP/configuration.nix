@@ -64,7 +64,6 @@ in {
 
   environment.systemPackages = with pkgs; [
     git-crypt
-    keybase
     nmap
     vim
     virt-manager
@@ -84,14 +83,14 @@ in {
     "net.core.rmem_max" = 4194304;
     "net.core.wmem_max" = 1048576;
   };
- 
+
   services.nfs = {
     settings = {
-     nfsd.vers4 = true; 
-     nfsd.vers4_0 = true; 
-     nfsd.vers4_1 = false; 
-     nfsd.vers4_2 = false;
-    }; 
+      nfsd.vers4 = true;
+      nfsd.vers4_0 = true;
+      nfsd.vers4_1 = false;
+      nfsd.vers4_2 = false;
+    };
     server.enable = true;
   };
 
@@ -130,7 +129,7 @@ in {
       allowedTCPPorts = [
         2049 # nfs v4
       ];
-      allowedUDPPorts = [ 
+      allowedUDPPorts = [
         2049 # nfs v4
       ];
     };
