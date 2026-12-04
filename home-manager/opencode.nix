@@ -18,7 +18,7 @@ in {
   xdg.configFile."opencode/opencode.json".text = builtins.toJSON {
     "$schema" = "https://opencode.ai/config.json";
 
-    model = "llama-swap/Qwen3.6-35B-A3B";
+    model = "llama-swap/Qwen4-35B-A3B";
 
     provider = {
       "llama-swap" = {
@@ -30,6 +30,9 @@ in {
         models = {
           "Qwen3.6-35B-A3B" = {
             name = "Qwen3.6 MOE";
+          };
+          "Qwen4-35B-A3B" = {
+            name = "Qwen4 MOE";
           };
         };
       };
