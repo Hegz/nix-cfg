@@ -18,7 +18,7 @@
 
   pkgs-llama = import inputs.nixpkgs-llama {
     system = "x86_64-linux";
-    config.allowUnfree = true;   # CUDA is unfree
+    config.allowUnfree = true; # CUDA is unfree
   };
 
   # PrismML fork for Bonsai ternary/1-bit models
@@ -30,9 +30,7 @@
       src = pkgs.fetchFromGitHub {
         owner = "PrismML-Eng";
         repo = "llama.cpp";
-        #rev = "d7b28968306207fd176e7ff10796ccb6be607865"; # pin to a specific commit hash for reproducibility
         rev = "f70247610e588c7f843349f769c9a6fe7f683695";
-        #hash = "sha256-uG0p3hztns+OVLXEvnKnVdU/9b2g02hWs58dWVVtVaQ=";
         hash = "sha256-16G8aMoQ96nLrQ7AhSyjA83s3Q8/I3KcwAgcNN9YqVc=";
         #hash = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
       };
@@ -56,10 +54,6 @@
       url = "https://huggingface.co/nomic-ai/nomic-embed-text-v1.5-GGUF/resolve/main/nomic-embed-text-v1.5.f16.gguf";
       hash = "sha256-969vZoAvTfhu2hD+m7z8dcOVYr7Ujvas5xmiUc8cL9s=";
     };
-    sushi-coder = pkgs.fetchurl {
-      url = "https://huggingface.co/bigatuna/Qwen3.5-9b-Sushi-Coder-RL-GGUF/resolve/main/Qwen3.5-9b-Sushi-Coder-RL.Q6_K.gguf";
-      hash = "sha256-xKbb0QADOJsEI38blgn1nIyCuCkNUAu/tngATM/Di8M=";
-    };
     gemma-4-12b = pkgs.fetchurl {
       url = "https://huggingface.co/HauhauCS/Gemma4-12B-QAT-Uncensored-HauhauCS-Balanced/resolve/main/Gemma4-12B-QAT-Uncensored-HauhauCS-Balanced-Q4_K_M.gguf";
       hash = "sha256-WWVtdJTWN2ypfp4gtk6i4WzZfxLsbUe/zLqRy3hbUTQ=";
@@ -67,10 +61,6 @@
     gemma-4-drafter = pkgs.fetchurl {
       url = "https://huggingface.co/HauhauCS/Gemma4-12B-QAT-Uncensored-HauhauCS-Balanced/resolve/main/mtp-gemma-4-12B-it.gguf";
       hash = "sha256-xQyRw18EkDgVsuiTDLuMjFvuDhqgB0jDCnuP8F0jELQ=";
-    };
-    ternary-bonsai-2 = pkgs.fetchurl {
-      url = "https://huggingface.co/prism-ml/Ternary-Bonsai-2-27B-gguf/resolve/main/Ternary-Bonsai-2-27B-PTQ1_0.gguf";
-      hash = "sha256-UxB/UwqlLrAJEiY6se4pvRmSYch817StTKExjB/jPuM=";
     };
     swift-bonsai-2 = pkgs.fetchurl {
       url = "https://huggingface.co/ukisai/Swift-Bonsai-2-GGUF/resolve/main/Swift-Bonsai-2-PTQ1_0.gguf";
@@ -82,8 +72,12 @@
       hash = "sha256-aAft5h1XC7hro0t1ag+hCe3DNmhgTehnxuptjx1jGQM=";
     };
     Qwen3_6-35B-A3B = pkgs.fetchurl {
-      url = "https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF/resolve/main/Qwen3.6-35B-A3B-UD-IQ4_XS.gguf";
-      hash = "sha256-ZJ11CFB7hGOHMsT1LCTIsVhDxtyi8/95OuB8FKZ+u7M=";
+      url = "https://huggingface.co/unsloth/Qwen3.6-35B-A3B-MTP-GGUF/resolve/main/Qwen3.6-35B-A3B-UD-IQ4_NL.gguf";
+      hash = "sha256-0K14BHvQpYO/y0hOne/GMRLF8fhW4xDc+I3Ejy6+rls=";
+    };
+    MiniCPM5-15B = pkgs.fetchurl {
+      url = "https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B-GGUF/resolve/main/MiniCPM5-15B-A2.5B-Q8_0.gguf";
+      hash = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
     };
   };
 
@@ -190,12 +184,6 @@ in {
           ttl = 600;
           aliases = ["fim"];
         };
-        "sushi-coder" = {
-          cmd = "${llama-server} --port $\{PORT} -m ${models.sushi-coder} --n-gpu-layers 99 --ctx-size 32768 --threads 8 --no-webui --cache-reuse 256";
-          ttl = 600;
-          aliases = ["sushi"];
-        };
-
         "gemma4-12b-qat" = {
           cmd = "${llama-server} --port $\{PORT} -m ${models.gemma-4-12b} ${commonFlags} -md ${models.gemma-4-drafter} --spec-type draft-mtp  --ctx-size 131072 --batch-size 256";
           ttl = 300;
@@ -204,45 +192,28 @@ in {
         "Qwen3.6-35B-A3B" = {
           cmd = builtins.concatStringsSep " " [
             "${llama-server} --port $\{PORT}"
-            "-m ${models.Qwen3_6-35B-A3B}"
-            "-ngl 99" # model layers to offload to GPU VRAM
-            "--n-cpu-moe 28" # number of CPU threads dedicated to loading/expert offloading
-            "-fit off" # Disables the automatic "fit" mode
-            "-c 262144" # Context window size in tokens
-            "-np 1" # Number of server slots
-            "-fa on" # Enables Flash Attention
-            "--load-mode none" # Controls how model weights are loaded. no memory mapping
-            "-ctk q8_0" # Quantization precision for the K (key) part of the KV cache
-            "-ctv q8_0" # Quantization precision for the V (value) part of the KV cache
-            "--jinja" # Enables the Jinja chat template engine
-            "-b 2048" # Logical maximum batch size
-            "-ub 512" # Physical maximum batch size
-            "-t 8" # Number of CPU threads to use during generation/inference
-            "--cache-ram 2048" # Amount of system RAM (in MB) to use as a RAM cache
+            "--model ${models.Qwen3_6-35B-A3B}"
+            "--n-gpu-layers 99"
+            "--cpu-moe"
+            "--moe-cache-mib 4480"
+            "--moe-cache-cpu-share 0.5"
+            "--fit off"
+            "--ctx-size 131072"
+            "--parallel 1"
+            "--flash-attn on"
+            "--load-mode none"
+            "--cache-type-k f16"
+            "--cache-type-v q8_0"
+            "--jinja"
+            "--batch-size 2048"
+            "--ubatch-size 512"
+            "--threads 12"
+            "--cache-ram 2048"
+            "--spec-type draft-mtp"
+            "--spec-draft-n-max 2"
           ];
           ttl = 1800;
           aliases = ["qwen"];
-        };
-
-        # Bonsai models use PrismML fork
-        "ternary-bonsai-2" = {
-          cmd = builtins.concatStringsSep " " [
-            "${llama-server-prism} --port $\{PORT}"
-            "-m ${models.ternary-bonsai-2}"
-            "--mmproj ${models.ternary-bonsai-2-mmproj}"
-            "--image-min-tokens 1024"
-            "--flash-attn on"
-            "--n-gpu-layers 99"
-            "--threads 8 --no-ui --parallel 1"
-            "--ctx-size 196608"
-            "-ctk q4_0 -ctv q4_0"
-            "--temp 1.0 --top_p 0.95 --top_k 20 --min_p 0.05"
-            "--presence_penalty 1.5 --reasoning-preserve"
-            "--batch-size 2048 --ubatch-size 1024"
-            "--defrag-thold 0.1 --repeat-last-n 256 --reasoning-budget 16384"
-          ];
-          ttl = 1800;
-          aliases = ["bonsai2" "ternary" "best"];
         };
         # Bonsai models use PrismML fork
         "swift-bonsai-2" = {
