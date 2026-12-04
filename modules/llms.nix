@@ -21,6 +21,23 @@
     config.allowUnfree = true; # CUDA is unfree
   };
 
+  # Bleeding edge v1.1.1  can be removed once 1.1.1 hits distro repos.
+  llama-cpp-1-1-1 =
+    (pkgs.unstable.llama-cpp.override {
+      cudaSupport = true;
+      blasSupport = false;
+    }).overrideAttrs (old: {
+      version = "1.1.1";
+      npmDepsHash = "sha256-ogXf1Ay3TnCLbkMcXVHdZhxL3PzJdlMT+RyXpcy/Qrw=";
+      src = pkgs.fetchFromGitHub {
+        owner = "ggml-org";
+        repo = "llama.cpp";
+        rev = "v1.1.1";
+        hash = "sha256-TbaztJwADE4M3BsdAQ/tz44UuzHWDRU6uWZWInzjgLw=";
+      };
+    });
+  llama-server-1-1-1 = "${llama-cpp-1-1-1}/bin/llama-server";
+
   # PrismML fork for Bonsai ternary/1-bit models
   llama-cpp-prism =
     (pkgs-llama.llama-cpp.override {
@@ -75,6 +92,30 @@
       url = "https://huggingface.co/unsloth/Qwen3.6-35B-A3B-MTP-GGUF/resolve/main/Qwen3.6-35B-A3B-UD-IQ4_NL.gguf";
       hash = "sha256-0K14BHvQpYO/y0hOne/GMRLF8fhW4xDc+I3Ejy6+rls=";
     };
+    #    Qwen4-35B-A3B = pkgs.fetchurl {
+    #      url = "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf";
+    #      hash = "sha256-UT0CnIwmfuB8nWdC3ZlYYpu3PUBGYEUkzjpnNLgTEgw=";
+    #    };
+    Qwen4-35B-A3B = let
+      base = "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/UD-IQ4_XS";
+      file = n: "Qwen4-35B-A3B-UD-IQ4_XS-0000${toString n}-of-00002.gguf";
+      shard = n: hash:
+        pkgs.fetchurl {
+          url = "${base}/${file n}";
+          inherit hash;
+        };
+    in
+      pkgs.linkFarm "Qwen4-35B-A3B-UD-IQ4_XS" [
+        {
+          name = file 1;
+          path = shard 1 "sha256-UT0CnIwmfuB8nWdC3ZlYYpu3PUBGYEUkzjpnNLgTEgw=";
+        }
+        {
+          name = file 2;
+          path = shard 2 "sha256-QZuThW55pvIzgWDZjTtrdQQsV3hq+SwwEEBbe4CNxLQ=";
+        }
+      ];
+
     MiniCPM5-15B = pkgs.fetchurl {
       url = "https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B-GGUF/resolve/main/MiniCPM5-15B-A2.5B-Q8_0.gguf";
       hash = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
@@ -189,6 +230,31 @@ in {
           ttl = 300;
           aliases = ["gemma"];
         };
+        "Qwen4-35B-A3B" = {
+          cmd = builtins.concatStringsSep " " [
+            "${llama-server-1-1-1} --port $\{PORT}"
+            "--model ${models.Qwen4-35B-A3B}/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf"
+            "--n-gpu-layers 99"
+            "--cpu-moe"
+            "--moe-cache-mib 4480"
+            "--moe-cache-cpu-share 0"
+            "--fit off"
+            "--ctx-size 131072"
+            "--parallel 1"
+            "--flash-attn on"
+            "--load-mode none"
+            "--cache-type-k f16"
+            "--cache-type-v f16"
+            "--jinja"
+            "--batch-size 2048"
+            "--ubatch-size 512"
+            "--threads 8"
+            "--cache-ram 2048"
+            "--spec-type none"
+          ];
+          ttl = 1800;
+          aliases = ["qwen4"];
+        };
         "Qwen3.6-35B-A3B" = {
           cmd = builtins.concatStringsSep " " [
             "${llama-server} --port $\{PORT}"
@@ -207,13 +273,13 @@ in {
             "--jinja"
             "--batch-size 2048"
             "--ubatch-size 512"
-            "--threads 12"
+            "--threads 8"
             "--cache-ram 2048"
             "--spec-type draft-mtp"
             "--spec-draft-n-max 2"
           ];
           ttl = 1800;
-          aliases = ["qwen"];
+          aliases = ["qwen3.6"];
         };
         # Bonsai models use PrismML fork
         "swift-bonsai-2" = {
