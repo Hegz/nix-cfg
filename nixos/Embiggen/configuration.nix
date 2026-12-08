@@ -16,7 +16,7 @@ in {
   imports = [
     #inputs.linux-rocksmith.nixosModules.default
     ../../modules/nvidia-container-toolkit.nix
-    ../../modules/llms.nix
+    ../../modules/llms
     ../../modules/pearl-miner.nix
     ../../modules/rocksmith-usb-xlr.nix
     ../desktop.nix

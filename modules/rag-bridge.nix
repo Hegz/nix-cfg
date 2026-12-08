@@ -4,7 +4,7 @@
 #   1. Standalone ChromaDB HTTP server on localhost:8014
 #   2. owui-rag-mcp.py + shell wrapper deployed to /var/lib/mcpo/
 #
-# Required additions to modules/llms.nix:
+# Required additions to modules/llms (see rag-ui.nix):
 #
 #   A) Open WebUI environment block:
 #        CHROMA_HTTP_HOST = "127.0.0.1";

@@ -10,9 +10,6 @@
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
     # Also see the 'unstable-packages' overlay at 'overlays/default.nix'.
 
-    # Pin for the package build of llama-cpp that PrismML uses.
-    nixpkgs-llama.url = "github:NixOS/nixpkgs/9bdaf7e8fa56a743abe25ecca9f9ec982901d39a";
-
     # Home manager
     home-manager.url = "github:nix-community/home-manager/release-26.11";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
