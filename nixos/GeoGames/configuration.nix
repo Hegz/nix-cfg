@@ -50,11 +50,11 @@ in {
     (GPUOffloadApp heroic "com.heroicgameslauncher.hgl")
     prismlauncher
     (GPUOffloadApp prismlauncher "org.prismlauncher.PrismLauncher")
-#    (unstable.playonlinux.override {
-#      python3 = pkgs.python3.withPackages (ps: [
-#        ps.standard-pipes
-#      ]);
-#    })
+    #    (unstable.playonlinux.override {
+    #      python3 = pkgs.python3.withPackages (ps: [
+    #        ps.standard-pipes
+    #      ]);
+    #    })
     playonlinux
     (GPUOffloadApp playonlinux "playonlinux")
     freecad
@@ -129,9 +129,9 @@ in {
   };
 
   # udev rule for HID access without root
+  # ACTION=="add", SUBSYSTEM=="usb", TEST=="power/control", ATTR{power/control}="auto"
   services.udev.extraRules = ''
-       KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1038", ATTRS{idProduct}=="1122", MODE="0666"
-    ACTION=="add", SUBSYSTEM=="usb", TEST=="power/control", ATTR{power/control}="auto"
+    KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1038", ATTRS{idProduct}=="1122", MODE="0666"
   '';
 
   # Extra Kernal Parameters
@@ -151,7 +151,7 @@ in {
       enable = true;
       theme = "bgrt";
     };
-    kernelPackages = pkgs.linuxPackages_zen;
+    # kernelPackages = pkgs.linuxPackages_zen;
   };
 
   systemd.services."AirplaneKey" = {
@@ -226,7 +226,7 @@ in {
     subpixel.rgba = "rgb"; # for typical LCD panels
   };
 
-  powerManagement.powertop.enable = true;
+  #powerManagement.powertop.enable = true;
 
   programs = {
     steam = {
@@ -260,7 +260,7 @@ in {
   };
 
   # Load nvidia driver for Xorg and Wayland
-  services.xserver.videoDrivers = [ "nvidia"];
+  services.xserver.videoDrivers = ["nvidia"];
 
   # Enable game mode support
   programs.gamemode.enable = true;

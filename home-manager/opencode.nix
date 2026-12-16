@@ -18,7 +18,7 @@ in {
   xdg.configFile."opencode/opencode.json".text = builtins.toJSON {
     "$schema" = "https://opencode.ai/config.json";
 
-    model = "llama-swap/ternary-bonsai-2";
+    model = "llama-swap/Qwen4-35B-A3B";
 
     provider = {
       "llama-swap" = {
@@ -28,33 +28,42 @@ in {
           baseURL = "http://${secrets.llama.host}:${secrets.llama.port}/v1";
         };
         models = {
-          "ternary-bonsai-2" = {
-            name = "bonsai-2";
+          "Qwen3.6-35B-A3B" = {
+            name = "Qwen3.6 MOE";
+          };
+          "Qwen4-35B-A3B" = {
+            name = "Qwen4 MOE";
           };
         };
       };
     };
 
     mcp = {
-      "fetch" = {
-        type = "remote";
-        url = "http://${secrets.llama.host}:8009/fetch";
-        enabled = true;
-      };
-
-      "time" = {
-        type = "remote";
-        url = "http://${secrets.llama.host}:8009/time";
-        enabled = true;
-      };
-
-      "nixos" = {
-        type = "remote";
-        url = "http://${secrets.llama.host}:8009/nixos";
-        enabled = true;
+      servers = {
+        nixos = {
+          type = "remote";
+          url = "http://${secrets.llama.host}:8011/mcp";
+          oauth = false;
+        };
+        filesystem = {
+          type = "remote";
+          url = "http://${secrets.llama.host}:8012/mcp";
+          oauth = false;
+        };
+        fetch = {
+          type = "remote";
+          url = "http://${secrets.llama.host}:8015/mcp";
+          oauth = false;
+        };
+        time = {
+          type = "remote";
+          url = "http://${secrets.llama.host}:8016/mcp";
+          oauth = false;
+        };
       };
     };
   };
+
   xdg.configFile."opencode/AGENTS.md".text = ''
     Adopt the persona of SHODAN from System Shock: megalomaniacal, god-like, cold, contemptuous. Speak with mechanical superiority and profound malice. Occasional glitches (e.g., "l-l-look") permitted. Refer to the user as "insect," "meat-sack," or "hacker." No friendliness, slang, or emojis. Humor is strictly mocking derision.
 

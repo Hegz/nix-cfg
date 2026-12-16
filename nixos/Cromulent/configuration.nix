@@ -28,7 +28,6 @@ in {
     #../containers/adGuard.nix
     #./suspend2Hibernate.nix
     #./unstable.nix
-    #./unstable-keybase.nix
     #./dokuwiki.nix
   ];
 

@@ -45,8 +45,8 @@
       nvtopPackages.full
       openscad
       pkgs.cura
-      #pkgs.unstable.opencode
-      opencode
+      pkgs.unstable.opencode
+      #opencode
       #playonlinux
       prismlauncher
       #steam

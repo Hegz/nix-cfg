@@ -39,7 +39,7 @@
   in {
     settings = {
       # Enable flakes and new 'nix' command
-      experimental-features = "nix-command flakes";
+      experimental-features =  [ "nix-command" "flakes" ];
       # Opinionated: disable global registry
       flake-registry = "";
       # Workaround for https://github.com/NixOS/nix/issues/9574
@@ -95,13 +95,6 @@
 
   # Select internationalisation properties.
   i18n.defaultLocale = "en_CA.UTF-8";
-
-  # keybase Encrypted file sync
-  #workaround for an incorrect default.
-  systemd.user.services.kbfs.serviceConfig.PrivateTmp = lib.mkForce false;
-  #systemd.user.services.keybase.serviceConfig.PrivateTmp = lib.mkForce false;
-  services.keybase.enable = true;
-  services.kbfs.enable = true;
 
   # Enable tailscale
   services.tailscale.enable = true;

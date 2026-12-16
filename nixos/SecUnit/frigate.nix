@@ -135,34 +135,43 @@ in {
       };
     };
   };
-
-  # Tailscale cert refresh
+  
   systemd.timers."ssl-refresh-secunit" = {
-    wantedBy = ["timers.target"];
-    timerConfig = {
-      OnCalendar = "quarterly";
-      Persistent = true;
-      Unit = "ssl-refresh-secunit.service";
-    };
+ 	wantedBy = ["timers.target"];
+  	timerConfig = {
+    	OnCalendar = "daily";
+    	RandomizedDelaySec = "1h";
+    	Persistent = true;
+    	Unit = "ssl-refresh-secunit.service";
+  	};
   };
 
   systemd.services."ssl-refresh-secunit" = {
-    script = ''
-      set -eu
-      mkdir -p /var/lib/caddy
-      cd /var/lib/caddy
-      ${pkgs.tailscale}/bin/tailscale cert ${frigateHost}.${domain}
-      ${pkgs.coreutils}/bin/chown nginx:nginx \
-        ${frigateHost}.${domain}.crt \
-        ${frigateHost}.${domain}.key
-      ${pkgs.systemd}/bin/systemctl restart nginx.service
-    '';
-    serviceConfig = {
-      Type = "oneshot";
-      User = "root";
-      WorkingDirectory = "/var/lib/caddy";
-    };
-  };
+	script = ''
+	  set -eu
+	  mkdir -p /var/lib/caddy
+	  cd /var/lib/caddy
+
+	  old_hash=$(${pkgs.coreutils}/bin/sha256sum ${frigateHost}.${domain}.crt 2>/dev/null || echo none)
+
+	  ${pkgs.tailscale}/bin/tailscale cert ${frigateHost}.${domain}
+
+	  new_hash=$(${pkgs.coreutils}/bin/sha256sum ${frigateHost}.${domain}.crt)
+
+	  ${pkgs.coreutils}/bin/chown nginx:nginx \
+		${frigateHost}.${domain}.crt \
+		${frigateHost}.${domain}.key
+
+	  if [ "$old_hash" != "$new_hash" ]; then
+		${pkgs.systemd}/bin/systemctl reload-or-restart nginx.service
+	  fi
+	'';
+	serviceConfig = {
+	  Type = "oneshot";
+	  User = "root";
+	  WorkingDirectory = "/var/lib/caddy";
+	};
+  }; 
 
   services.tailscale = {
     enable = true;

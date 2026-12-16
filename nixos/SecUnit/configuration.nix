@@ -39,7 +39,6 @@ in {
   environment.systemPackages = with pkgs; [
     git-crypt
     iw
-    keybase
     nmap
     usbutils
     vim

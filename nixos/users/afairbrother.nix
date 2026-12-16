@@ -30,8 +30,8 @@
       kdePackages.okular
       kdePackages.yakuake
       pkgs.cura
-      #pkgs.unstable.opencode
-      opencode
+      pkgs.unstable.opencode
+      #opencode
       orca-slicer
       lldpd
       playonlinux
